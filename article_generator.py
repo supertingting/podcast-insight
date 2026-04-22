@@ -171,5 +171,71 @@ def generate_brief_article(topic: str, key_points: str) -> str:
         return None
 
 
+def generate_structured_article(topic: str, key_points: str) -> str:
+    """
+    生成结构化洞察风格的公众号文章
+    
+    结构：
+    - 一句话引入
+    - 核心观点
+    - 3个洞察（观点+证据+分析）
+    - 观点碰撞
+    - 行动建议
+    - 互动引导
+    """
+    
+    if not DASHSCOPE_API_KEY:
+        raise ValueError("DASHSCOPE_API_KEY 未设置")
+    
+    dashscope.api_key = DASHSCOPE_API_KEY
+    
+    prompt = f"""你是一个资深的科技自媒体编辑。请根据以下主题，生成一篇微信公众号风格文章。
+
+【结构要求】
+- 一句话场景引入
+- 核心观点（结论先说，加粗）
+- 3个洞察，每个洞察包含：
+  - 观点（一句话概括）
+  - 证据（具体例子/数据）
+  - 分析（深入解读）
+- 观点碰撞/讨论
+- 行动建议（3点）
+- 互动引导
+
+【格式要求】
+- 洞察用 "### 洞察N ▸ 标题" 格式
+- 证据用 "- **观点**"、"- **证据**"、"- **分析**" 列表
+- 用 "---" 分隔大段落
+- 行动建议前加 "💡"
+- 结尾加互动问题
+- 1000-1200字
+
+主题：{topic}
+
+核心要点：
+{key_points}
+
+请生成文章："""
+    
+    try:
+        response = Generation.call(
+            model=SUMMARY_MODEL,
+            prompt=prompt,
+            max_tokens=2500,
+            temperature=0.7,
+            result_format='message'
+        )
+        
+        if response.status_code == 200:
+            return response.output['choices'][0]['message']['content']
+        else:
+            print(f"生成文章失败: {response.code}")
+            return None
+            
+    except Exception as e:
+        print(f"生成文章出错: {e}")
+        return None
+
+
 if __name__ == "__main__":
     print("文章生成模块测试")

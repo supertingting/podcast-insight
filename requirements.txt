@@ -1,0 +1,6 @@
+feedparser==6.0.11
+requests==2.31.0
+python-dotenv==1.0.0
+aliyun-python-sdk-core==2.16.0
+aliyun-python-sdk-dashscope==1.14.0
+openai==1.12.0

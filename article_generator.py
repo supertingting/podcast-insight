@@ -48,31 +48,40 @@ def generate_wechat_article(title: str, transcript: str, insights: dict = None) 
         return None
 
 
-def generate_brief_article(title: str, transcript: str) -> str:
-    """生成简明扼要的公众号文章 - 核心洞察+分析+证据"""
+def generate_original_article(topic: str, key_points: str) -> str:
+    """
+    生成原创风格的公众号文章
+    - 保留结构化模板（洞察+分析+建议）
+    - 但用个人原创的语气，不提任何来源
+    
+    参数：
+    - topic: 文章主题/核心话题
+    - key_points: 核心要点（从播客提取，但不说来自播客）
+    """
     
     if not DASHSCOPE_API_KEY:
         raise ValueError("DASHSCOPE_API_KEY 未设置")
     
     dashscope.api_key = DASHSCOPE_API_KEY
     
-    prompt = f"""你是一个资深的科技自媒体编辑。请根据以下播客内容，生成一篇简明扼要的微信公众号风格文章。
+    prompt = f"""你是一个资深的科技博主。请根据以下主题和核心要点，写一篇微信公众号风格的原创文章。
 
-写作风格要求：
-- 开门见山，直接给出核心观点
-- 每个洞察用"### 洞察N"小标题
-- 洞察下面直接跟证据和分析，不要车轱辘话
-- 全文不超过 1200 字
-- 微信风格：短句为主，不要大段引用
+要求：
+1. 用第一人称"我"的语气，完全像个人原创
+2. 不要提任何"播客""节目""嘉宾""来源"等字眼
+3. 保留以下结构：
+   - 一句话场景引入
+   - 核心观点（结论先说）
+   - 3个洞察（每个有观点+证据+分析）
+   - 观点碰撞/讨论
+   - 行动建议
+   - 互动引导
+4. 语言生动，有画面感，不是干巴巴的总结
+5. 1000-1200字
 
-结构：
-1. 一句话引入+节目背景
-2. 3个核心洞察（每个约300字）
-3. 一句话总结收尾
+主题：{topic}
 
-节目标题：{title}
-
-播客转写（部分）：{transcript[:6000]}
+核心要点：{key_points}
 
 请生成文章："""
     
@@ -87,9 +96,72 @@ def generate_brief_article(title: str, transcript: str) -> str:
         
         if response.status_code == 200:
             article = response.output['choices'][0]['message']['content']
-            # 添加头部信息
-            header = f"📻 **来源：硅谷101**\n\n"
-            return header + article
+            return article
+        else:
+            print(f"生成文章失败: {response.code}")
+            return None
+            
+    except Exception as e:
+        print(f"生成文章出错: {e}")
+        return None
+
+
+def generate_brief_article(topic: str, key_points: str) -> str:
+    """
+    生成简明扼要的公众号文章 - 原创风格 + 结构化模板
+    
+    输出风格：
+    - 完全第一人称"我"，像个人思考笔记
+    - 禁止出现任何来源暗示
+    - 禁止主持人式开场
+    - 直接切入主题
+    
+    结构：
+    - 一句话引入（带出话题）
+    - 核心观点
+    - 3个洞察（观点+为什么+我的看法）
+    - 1句话行动建议
+    - 互动问题
+    """
+    
+    if not DASHSCOPE_API_KEY:
+        raise ValueError("DASHSCOPE_API_KEY 未设置")
+    
+    dashscope.api_key = DASHSCOPE_API_KEY
+    
+    prompt = f"""你是一个资深的科技博主。请根据以下主题写一篇微信公众号原创文章。
+
+【硬性要求 - 必须遵守】
+1. 完全第一人称"我"，像个人思考笔记
+2. 禁止出现任何来源暗示：不能提"播客""节目""嘉宾""我最近听到""有人说"等
+3. 禁止开头加"大家好，我是"这种像主持人的开场
+4. 直接切入主题，像写日记一样自然
+
+【结构】
+- 一句话引入（带出话题）
+- 核心观点
+- 3个洞察（观点+为什么+我的看法）
+- 1句话行动建议
+- 互动问题
+
+主题：{topic}
+
+核心要点：
+{key_points}
+
+请直接写文章："""
+    
+    try:
+        response = Generation.call(
+            model=SUMMARY_MODEL,
+            prompt=prompt,
+            max_tokens=2000,
+            temperature=0.7,
+            result_format='message'
+        )
+        
+        if response.status_code == 200:
+            return response.output['choices'][0]['message']['content']
         else:
             print(f"生成文章失败: {response.code}")
             return None

@@ -175,13 +175,12 @@ def generate_structured_article(topic: str, key_points: str) -> str:
     """
     生成结构化洞察风格的公众号文章
     
-    结构：
-    - 一句话引入
-    - 核心观点
-    - 3个洞察（观点+证据+分析）
-    - 观点碰撞
-    - 行动建议
-    - 互动引导
+    格式：
+    - h2 用于标题
+    - strong 用于加粗强调
+    - hr 用于段落分隔
+    - ul/li 用于列表
+    - 结尾互动引导
     """
     
     if not DASHSCOPE_API_KEY:
@@ -189,39 +188,33 @@ def generate_structured_article(topic: str, key_points: str) -> str:
     
     dashscope.api_key = DASHSCOPE_API_KEY
     
-    prompt = f"""你是一个资深的科技自媒体编辑。请根据以下主题，生成一篇微信公众号风格文章。
+    prompt = f"""你是一个资深的科技自媒体编辑。请根据以下主题，生成微信公众号文章。
 
-【结构要求】
-- 一句话场景引入
-- 核心观点（结论先说，加粗）
-- 3个洞察，每个洞察包含：
-  - 观点（一句话概括）
-  - 证据（具体例子/数据）
-  - 分析（深入解读）
-- 观点碰撞/讨论
-- 行动建议（3点）
-- 互动引导
+【格式要求 - 微信编辑器可直接粘贴】
+- 用<h2>作为段落标题
+- 用<strong>加粗关键词
+- 用<hr>分隔大段落
+- 用<ul><li>列表
+- 结尾用<strong>和👇互动
 
-【格式要求】
-- 洞察用 "### 洞察N ▸ 标题" 格式
-- 证据用 "- **观点**"、"- **证据**"、"- **分析**" 列表
-- 用 "---" 分隔大段落
-- 行动建议前加 "💡"
-- 结尾加互动问题
-- 1000-1200字
+【结构】
+- h2引入（带出问题/悬念）
+- 3个h2小标题段落（每个150字内）
+- h2行动建议
+- 结尾互动问题
 
 主题：{topic}
 
 核心要点：
 {key_points}
 
-请生成文章："""
+请生成HTML格式文章："""
     
     try:
         response = Generation.call(
             model=SUMMARY_MODEL,
             prompt=prompt,
-            max_tokens=2500,
+            max_tokens=2000,
             temperature=0.7,
             result_format='message'
         )
@@ -229,11 +222,11 @@ def generate_structured_article(topic: str, key_points: str) -> str:
         if response.status_code == 200:
             return response.output['choices'][0]['message']['content']
         else:
-            print(f"生成文章失败: {response.code}")
+            print(f"生成失败: {response.code}")
             return None
             
     except Exception as e:
-        print(f"生成文章出错: {e}")
+        print(f"生成出错: {e}")
         return None
 
 
